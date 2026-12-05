@@ -1,7 +1,11 @@
 # Kitchen Designer – Plugin vẽ tủ bếp cho SketchUp
 
 Vẽ nhanh tủ bếp 3D trong SketchUp (thử trên SketchUp 2024): tủ dưới, tủ trên, tủ cao, tủ ngăn kéo,
-tủ chậu rửa, dãy tủ tự động kèm mặt đá, sửa tủ theo thông số và xuất danh sách cắt ván (CSV).
+tủ chậu rửa, tủ góc chữ L và quả trám (trên/dưới, góc trái/phải), dãy tủ tự động kèm mặt đá,
+sửa tủ theo thông số và xuất danh sách cắt ván (CSV).
+
+- Hậu: hậu âm (chỉnh độ âm vào, rãnh soi), hậu phủ sau lưng, hoặc không hậu.
+- Ngăn kéo: chia cao từng ngăn, sâu hộc, cao thành hộc, dày ván hộc/đáy, khe ray.
 
 ![Ảnh chạy thử](docs/anh_chay_thu.png)
 

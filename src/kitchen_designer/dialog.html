@@ -35,6 +35,8 @@
         <option value="sink">Tủ chậu rửa</option>
         <option value="wall">Tủ trên (treo)</option>
         <option value="tall">Tủ cao</option>
+        <option value="corner_base">Tủ góc dưới</option>
+        <option value="corner_wall">Tủ góc trên</option>
         <option value="run">Dãy tủ tự động</option>
       </select></div>
     <svg id="preview" width="300" height="190"></svg>
@@ -42,12 +44,18 @@
 
   <fieldset>
     <legend>Kích thước (mm)</legend>
-    <div class="row" data-not="run"><label for="width">Rộng</label><input type="number" id="width" class="f"></div>
+    <div class="row" data-not="run,corner_base,corner_wall"><label for="width">Rộng</label><input type="number" id="width" class="f"></div>
+    <div class="row" data-only="corner_base,corner_wall"><label for="corner_shape">Kiểu tủ góc</label>
+      <select id="corner_shape" class="f"><option value="L">Chữ L (cánh xếp)</option><option value="diamond">Quả trám (cánh chéo)</option></select></div>
+    <div class="row" data-only="corner_base,corner_wall"><label for="corner_side">Góc tường</label>
+      <select id="corner_side" class="f"><option value="left">Góc trái</option><option value="right">Góc phải</option></select></div>
+    <div class="row" data-only="corner_base,corner_wall"><label for="corner_a">Cạnh dọc tường sau</label><input type="number" id="corner_a" class="f"></div>
+    <div class="row" data-only="corner_base,corner_wall"><label for="corner_b">Cạnh dọc tường bên</label><input type="number" id="corner_b" class="f"></div>
     <div class="row" data-only="run"><label for="run_length">Tổng chiều dài dãy</label><input type="number" id="run_length" class="f"></div>
     <div class="row" data-only="run"><label for="module_max">Rộng tối đa mỗi module</label><input type="number" id="module_max" class="f"></div>
     <div class="row"><label for="height" id="lbl_height">Cao</label><input type="number" id="height" class="f"></div>
     <div class="row"><label for="depth" id="lbl_depth">Sâu</label><input type="number" id="depth" class="f"></div>
-    <div class="row" data-only="wall,run"><label for="elevation">Cao độ đáy tủ trên</label><input type="number" id="elevation" class="f"></div>
+    <div class="row" data-only="wall,run,corner_wall"><label for="elevation">Cao độ đáy tủ trên</label><input type="number" id="elevation" class="f"></div>
     <div class="row" data-only="run"><label for="with_wall">Có tủ trên</label><input type="checkbox" id="with_wall" class="f"></div>
     <div class="row" data-only="run"><label for="wall_height">Cao tủ trên</label><input type="number" id="wall_height" class="f"></div>
     <div class="row" data-only="run"><label for="wall_depth">Sâu tủ trên</label><input type="number" id="wall_depth" class="f"></div>
@@ -58,21 +66,45 @@
     <legend>Mặt trước</legend>
     <div class="row" data-not="run"><label for="doors">Số cánh</label>
       <select id="doors" class="f" data-num="1"><option value="0">Không cánh (kệ mở)</option><option value="1">1 cánh</option><option value="2">2 cánh</option></select></div>
-    <div class="row" data-only="base,drawer,sink,run"><label for="drawers">Số ngăn kéo</label><input type="number" id="drawers" class="f" min="0" max="6"></div>
-    <div class="row" data-only="base,drawer,sink,run"><label for="drawer_height">Cao mặt ngăn kéo</label><input type="number" id="drawer_height" class="f"></div>
     <div class="row" data-not="sink"><label for="shelves">Số đợt</label><input type="number" id="shelves" class="f" min="0" max="10"></div>
     <div class="row"><label for="gap">Khe hở cánh</label><input type="number" id="gap" class="f"></div>
     <div class="row"><label for="handles">Tay nắm</label><input type="checkbox" id="handles" class="f"></div>
     <p class="hint" data-only="run">Dãy tủ: module rộng ≥ 600 mm dùng 2 cánh, nhỏ hơn dùng 1 cánh.</p>
+    <p class="hint" data-only="corner_base,corner_wall">Tủ góc chữ L: chọn số cánh khác 0 sẽ có 2 cánh xếp ở góc trong. Quả trám: 1 hoặc 2 cánh trên mặt chéo.</p>
+  </fieldset>
+
+  <fieldset data-only="base,drawer,sink,run">
+    <legend>Ngăn kéo (mm)</legend>
+    <div class="row"><label for="drawers">Số ngăn kéo</label><input type="number" id="drawers" class="f" min="0" max="6"></div>
+    <div class="row"><label for="drawer_height">Cao mặt ngăn kéo</label><input type="number" id="drawer_height" class="f"></div>
+    <div class="row"><label for="drawer_sizes">Chia cao từng ngăn</label><input type="text" id="drawer_sizes" class="f" placeholder="vd 150,200,300"></div>
+    <p class="hint">Nhập "Chia cao từng ngăn" (từ trên xuống) sẽ thay cho số ngăn và cao mặt ngăn kéo. Không có cánh thì ngăn dưới cùng lấy phần còn lại.</p>
+    <div class="row"><label for="drawer_depth">Sâu hộc (0 = tự động)</label><input type="number" id="drawer_depth" class="f"></div>
+    <div class="row"><label for="drawer_box_height">Cao thành hộc (0 = tự động)</label><input type="number" id="drawer_box_height" class="f"></div>
+    <div class="row"><label for="drawer_side_thk">Dày ván hộc</label><input type="number" id="drawer_side_thk" class="f"></div>
+    <div class="row"><label for="drawer_bottom_thk">Dày đáy hộc</label><input type="number" id="drawer_bottom_thk" class="f"></div>
+    <div class="row"><label for="drawer_slide_gap">Khe ray mỗi bên</label><input type="number" id="drawer_slide_gap" class="f"></div>
+  </fieldset>
+
+  <fieldset>
+    <legend>Hậu tủ (mm)</legend>
+    <div class="row"><label for="back_type">Kiểu hậu</label>
+      <select id="back_type" class="f">
+        <option value="inset">Hậu âm (lọt giữa 2 hông)</option>
+        <option value="overlay">Hậu phủ (bắn sau lưng)</option>
+        <option value="none">Không hậu</option>
+      </select></div>
+    <div class="row" data-back="inset,overlay"><label for="back_thickness">Dày ván hậu</label><input type="number" id="back_thickness" class="f"></div>
+    <div class="row" data-back="inset"><label for="back_inset">Hậu âm vào (cách mép sau)</label><input type="number" id="back_inset" class="f"></div>
+    <div class="row" data-back="inset"><label for="back_groove">Rãnh soi hậu sâu (0 = không)</label><input type="number" id="back_groove" class="f"></div>
   </fieldset>
 
   <fieldset>
     <legend>Cấu tạo (mm)</legend>
     <div class="row"><label for="thickness">Dày ván thân</label><input type="number" id="thickness" class="f"></div>
-    <div class="row"><label for="back_thickness">Dày ván hậu</label><input type="number" id="back_thickness" class="f"></div>
     <div class="row"><label for="door_thickness">Dày cánh</label><input type="number" id="door_thickness" class="f"></div>
-    <div class="row" data-not="wall"><label for="kick_height">Cao chân tủ</label><input type="number" id="kick_height" class="f"></div>
-    <div class="row" data-not="wall"><label for="kick_recess">Chân tủ thụt vào</label><input type="number" id="kick_recess" class="f"></div>
+    <div class="row" data-not="wall,corner_wall"><label for="kick_height">Cao chân tủ</label><input type="number" id="kick_height" class="f"></div>
+    <div class="row" data-not="wall,corner_wall"><label for="kick_recess">Chân tủ thụt vào</label><input type="number" id="kick_recess" class="f"></div>
   </fieldset>
 
   <fieldset data-only="run">
@@ -101,6 +133,8 @@ const PRESETS = {
   sink:   { height: 820,  depth: 560, doors: 2, drawers: 0, shelves: 0 },
   wall:   { height: 700,  depth: 350, doors: 2, drawers: 0, shelves: 1 },
   tall:   { height: 2100, depth: 560, doors: 2, drawers: 0, shelves: 2 },
+  corner_base: { height: 820, depth: 560, doors: 2, shelves: 1, corner_a: 900, corner_b: 900 },
+  corner_wall: { height: 700, depth: 350, doors: 1, shelves: 1, corner_a: 650, corner_b: 650 },
   run:    { height: 820,  depth: 560, drawers: 0, shelves: 1 }
 };
 let editMode = false;
@@ -128,6 +162,9 @@ function updateVisibility() {
     el.classList.toggle('hide', !el.dataset.only.split(',').includes(t)));
   document.querySelectorAll('[data-not]').forEach(el =>
     el.classList.toggle('hide', el.dataset.not.split(',').includes(t)));
+  const bt = $('back_type').value;
+  document.querySelectorAll('[data-back]').forEach(el =>
+    el.classList.toggle('hide', !el.dataset.back.split(',').includes(bt)));
   $('lbl_height').textContent = t === 'run' ? 'Cao tủ dưới (gồm chân)' : (t === 'wall' ? 'Cao' : 'Cao (gồm chân)');
   $('lbl_depth').textContent = t === 'run' ? 'Sâu tủ dưới' : 'Sâu';
 }
@@ -163,6 +200,8 @@ function drawPreview() {
     return;
   }
 
+  if (p.type === 'corner_base' || p.type === 'corner_wall') { drawCornerPlan(p, svg); return; }
+
   const kick = p.type === 'wall' ? 0 : p.kick_height;
   const s = Math.min((W - 2*pad) / p.width, (H - 2*pad) / p.height);
   const w = p.width * s, h = p.height * s, ox = (W - w) / 2, oy = (H - h) / 2;
@@ -170,14 +209,13 @@ function drawPreview() {
   if (kick > 0) html += rect(ox + p.thickness * s, oy + h - kick * s, w - 2 * p.thickness * s, kick * s, '#444');
   const fh = (p.height - kick) * s;
   let top = oy;
-  let nd = p.type === 'wall' || p.type === 'tall' ? 0 : (p.drawers | 0);
-  let dh = p.drawer_height * s;
-  if (nd > 0 && p.doors == 0) dh = fh / nd;
-  for (let i = 0; i < nd; i++) {
+  const sizes = (p.type === 'wall' || p.type === 'tall') ? [] : drawerSizes(p, p.height - kick);
+  sizes.forEach(mm => {
+    const dh = mm * s;
     html += rect(ox + 1, top + 1, w - 2, dh - 2, p.door_color);
     if (p.handles) html += rect(ox + w/2 - 10, top + dh/2 - 1.5, 20, 3, '#bbb', '#888');
     top += dh;
-  }
+  });
   const zones = [];
   const doorH = oy + fh - top;
   if (p.type === 'tall') {
@@ -191,6 +229,40 @@ function drawPreview() {
       html += rect(ox + w/2 + 1, zy + 1, w/2 - 2, zh - 2, p.door_color);
     }
   });
+  svg.innerHTML = html;
+}
+
+// Giống drawer_fronts trong builder.rb
+function drawerSizes(p, avail) {
+  const custom = String(p.drawer_sizes || '').split(/[,;\s]+/).map(parseFloat).filter(x => x > 0);
+  const n = custom.length ? custom.length : (p.drawers | 0);
+  if (n <= 0) return [];
+  const noDoors = p.doors == 0;
+  let sizes = custom.length ? custom : (noDoors ? Array(n).fill(avail / n) : Array(n).fill(p.drawer_height));
+  if (noDoors && n > 1) {
+    const rest = avail - sizes.slice(0, -1).reduce((a, b) => a + b, 0);
+    if (rest > 40) sizes[n - 1] = rest;
+  } else if (noDoors) sizes = [avail];
+  const total = sizes.reduce((a, b) => a + b, 0);
+  if (total > avail) sizes = sizes.map(x => x * avail / total);
+  return sizes;
+}
+
+// Mặt bằng tủ góc (nhìn từ trên xuống, tường sau ở trên)
+function drawCornerPlan(p, svg) {
+  const W = 300, H = 190, pad = 16, a = p.corner_a, b = p.corner_b, d = p.depth, ye = d - b;
+  const diamond = p.corner_shape === 'diamond', right = p.corner_side === 'right';
+  const s = Math.min((W - 2*pad) / a, (H - 2*pad - 12) / b);
+  const ox = (W - a * s) / 2, oy = pad;
+  const X = x => ox + (right ? a - x : x) * s, Y = y => oy + (d - y) * s;
+  const pts = diamond ? [[0,d],[a,d],[a,0],[d,ye],[0,ye]] : [[0,d],[a,d],[a,0],[d,0],[d,ye],[0,ye]];
+  let html = `<polygon points="${pts.map(q => X(q[0]) + ',' + Y(q[1])).join(' ')}" fill="${p.carcass_color}" stroke="#555"/>`;
+  const line = (x1, y1, x2, y2) =>
+    `<line x1="${X(x1)}" y1="${Y(y1)}" x2="${X(x2)}" y2="${Y(y2)}" stroke="${p.door_color}" stroke-width="5"/>`;
+  if (p.doors > 0) html += diamond ? line(a, 0, d, ye) : line(d, 0, a, 0) + line(d, ye, d, 0);
+  html += `<line x1="${X(0)}" y1="${oy - 4}" x2="${X(a)}" y2="${oy - 4}" stroke="#999" stroke-width="3"/>`;
+  html += `<line x1="${X(0) + (right ? 4 : -4)}" y1="${Y(d)}" x2="${X(0) + (right ? 4 : -4)}" y2="${Y(ye)}" stroke="#999" stroke-width="3"/>`;
+  html += `<text x="${W/2}" y="${H - 4}" font-size="11" text-anchor="middle" fill="#777">Mặt bằng – vạch xám là tường</text>`;
   svg.innerHTML = html;
 }
 
@@ -208,7 +280,7 @@ function init(params, edit) {
 }
 
 $('type').addEventListener('change', onTypeChange);
-document.querySelectorAll('.f').forEach(el => el.addEventListener('input', drawPreview));
+document.querySelectorAll('.f').forEach(el => el.addEventListener('input', () => { updateVisibility(); drawPreview(); }));
 document.addEventListener('keydown', e => {
   if (e.key === 'Enter') submitForm();
   if (e.key === 'Escape') sketchup.cancel();

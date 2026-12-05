@@ -1,5 +1,5 @@
 {
-    "version":  "1.1.0",
-    "url":  "https://github.com/storm02111994-spec/kitchen-designer-sketchup/releases/download/v1.1.0/KitchenDesigner_v1.1.0.rbz",
-    "notes":  "- Bản đầu tiên: tủ dưới, tủ trên, tủ cao, tủ ngăn kéo, tủ chậu, dãy tủ tự động, mặt đá\n- Danh sách cắt ván, xuất CSV\n- Nút kiểm tra cập nhật"
+    "version":  "1.2.0",
+    "url":  "https://github.com/storm02111994-spec/kitchen-designer-sketchup/releases/download/v1.2.0/KitchenDesigner_v1.2.0.rbz",
+    "notes":  "- Thêm tủ góc chữ L (cánh xếp) và tủ góc quả trám (cánh chéo) cho cả tủ trên và tủ dưới, chọn góc trái/phải\n- Thêm kiểu hậu: hậu âm (chỉnh độ âm vào, rãnh soi), hậu phủ sau lưng, không hậu\n- Thêm tùy chọn ngăn kéo: chia cao từng ngăn, sâu hộc, cao thành hộc, dày ván hộc, dày đáy, khe ray\n- Hộp thoại xem trước mặt bằng tủ góc"
 }

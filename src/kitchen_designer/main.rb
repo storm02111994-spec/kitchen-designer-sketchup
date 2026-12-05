@@ -4,241 +4,10 @@ require 'json'
 require 'cgi'
 require_relative 'version'
 require_relative 'updater'
+require_relative 'builder'
 
 module KitchenDesigner
   PLUGIN_DIR = File.dirname(__FILE__).freeze
-  DICT = 'KitchenDesigner'.freeze
-
-  # Tất cả kích thước tính bằng mm
-  DEFAULTS = {
-    'type'           => 'base',
-    'width'          => 600,
-    'height'         => 820,
-    'depth'          => 560,
-    'thickness'      => 18,
-    'back_thickness' => 5,
-    'door_thickness' => 18,
-    'kick_height'    => 100,
-    'kick_recess'    => 50,
-    'doors'          => 2,
-    'drawers'        => 0,
-    'drawer_height'  => 180,
-    'shelves'        => 1,
-    'gap'            => 3,
-    'handles'        => true,
-    'elevation'      => 1450,
-    'tall_split'     => 1400,
-    'run_length'     => 2400,
-    'module_max'     => 900,
-    'with_wall'      => true,
-    'wall_height'    => 700,
-    'wall_depth'     => 350,
-    'countertop'     => true,
-    'top_thickness'  => 20,
-    'top_overhang'   => 20,
-    'carcass_color'  => '#f2efe8',
-    'door_color'     => '#7a5a40',
-    'stone_color'    => '#3c3c3c'
-  }.freeze
-
-  TYPE_NAMES = {
-    'base'   => 'Tủ dưới',
-    'drawer' => 'Tủ ngăn kéo',
-    'sink'   => 'Tủ chậu rửa',
-    'wall'   => 'Tủ trên',
-    'tall'   => 'Tủ cao',
-    'run'    => 'Dãy tủ'
-  }.freeze
-
-  # ---------------------------------------------------------------------------
-  # Dựng hình một tủ. Hệ trục: X = chiều rộng (trái -> phải),
-  # Y = chiều sâu (mặt trước ở y = 0, lưng ở y = depth), Z = chiều cao.
-  # Cánh/mặt hộc kéo nằm phía trước, từ y = -door_thickness đến 0.
-  # ---------------------------------------------------------------------------
-  class Builder
-    def initialize(entities, params, mats)
-      @ents = entities
-      @p = params
-      @m = mats
-    end
-
-    def v(key)
-      @p[key].to_f
-    end
-
-    def build
-      case @p['type']
-      when 'wall' then build_wall
-      when 'tall' then build_tall
-      when 'sink' then build_base(true)
-      else build_base(false)
-      end
-    end
-
-    # Tạo một tấm ván dạng hộp (group) và gắn thông tin để xuất danh sách cắt
-    def panel(name, x, y, z, w, d, h, mat, role = 'panel')
-      return nil if w < 0.5 || d < 0.5 || h < 0.5
-      g = @ents.add_group
-      pts = [[x, y, z], [x + w, y, z], [x + w, y + d, z], [x, y + d, z]].map do |a|
-        Geom::Point3d.new(a[0].mm, a[1].mm, a[2].mm)
-      end
-      face = g.entities.add_face(pts)
-      face.reverse! if face.normal.z < 0
-      face.pushpull(h.mm)
-      g.name = name
-      g.material = mat
-      dims = [w, d, h].map { |n| n.round(1) }.sort.reverse
-      g.set_attribute(DICT, 'part', name)
-      g.set_attribute(DICT, 'role', role)
-      g.set_attribute(DICT, 'dims', dims)
-      g
-    end
-
-    # ---------------- Tủ dưới / tủ ngăn kéo / tủ chậu ----------------
-    def build_base(sink)
-      w = v('width'); h = v('height'); d = v('depth')
-      t = v('thickness'); bt = v('back_thickness')
-      k = v('kick_height'); r = v('kick_recess')
-      c = @m[:carcass]
-
-      panel('Hông trái', 0, 0, 0, t, d, h, c)
-      panel('Hông phải', w - t, 0, 0, t, d, h, c)
-      panel('Đáy', t, 0, k, w - 2 * t, d - bt, t, c)
-      panel('Giằng trước', t, 0, h - t, w - 2 * t, 100, t, c)
-      panel('Giằng sau', t, d - bt - 100, h - t, w - 2 * t, 100, t, c)
-      panel('Hậu', t, d - bt, k, w - 2 * t, bt, h - k, c) unless sink
-      panel('Chân tủ', t, r, 0, w - 2 * t, t, k, c) if k > 0
-
-      n_dr = @p['drawers'].to_i
-      n_door = @p['doors'].to_i
-      dh = v('drawer_height')
-      dh = (h - k) / n_dr if n_dr > 0 && n_door == 0
-      door_top = h - n_dr * dh
-
-      # Ngăn kéo xếp từ trên xuống
-      z = h
-      n_dr.times do
-        z1 = z
-        z0 = z - dh
-        front('Mặt hộc kéo', 0, w, z0, z1)
-        drawer_box(t, w - t, z0, z1, d - bt)
-        handle_h(w / 2.0, (z0 + z1) / 2.0)
-        z = z0
-      end
-
-      return if n_door == 0 && n_dr > 0
-
-      if n_dr > 0
-        panel('Vách ngang', t, 0, door_top - t, w - 2 * t, d - bt, t, c)
-        shelves(t, w - t, k + t, door_top - t, d - bt) unless sink
-      else
-        shelves(t, w - t, k + t, h - t, d - bt) unless sink
-      end
-      doors(0, w, k, door_top, n_door, :top)
-    end
-
-    # ---------------- Tủ trên (treo tường) ----------------
-    def build_wall
-      w = v('width'); h = v('height'); d = v('depth')
-      t = v('thickness'); bt = v('back_thickness')
-      e = v('elevation')
-      c = @m[:carcass]
-
-      panel('Hông trái', 0, 0, e, t, d, h, c)
-      panel('Hông phải', w - t, 0, e, t, d, h, c)
-      panel('Nóc', t, 0, e + h - t, w - 2 * t, d - bt, t, c)
-      panel('Đáy', t, 0, e, w - 2 * t, d - bt, t, c)
-      panel('Hậu', t, d - bt, e, w - 2 * t, bt, h, c)
-      shelves(t, w - t, e + t, e + h - t, d - bt)
-      doors(0, w, e, e + h, @p['doors'].to_i, :bottom)
-    end
-
-    # ---------------- Tủ cao (tủ lạnh, tủ đồ khô) ----------------
-    def build_tall
-      w = v('width'); h = v('height'); d = v('depth')
-      t = v('thickness'); bt = v('back_thickness')
-      k = v('kick_height'); r = v('kick_recess')
-      c = @m[:carcass]
-      split = v('tall_split')
-      split = h * 0.6 if split < k + 300 || split > h - 300
-
-      panel('Hông trái', 0, 0, 0, t, d, h, c)
-      panel('Hông phải', w - t, 0, 0, t, d, h, c)
-      panel('Đáy', t, 0, k, w - 2 * t, d - bt, t, c)
-      panel('Nóc', t, 0, h - t, w - 2 * t, d - bt, t, c)
-      panel('Hậu', t, d - bt, k, w - 2 * t, bt, h - k, c)
-      panel('Chân tủ', t, r, 0, w - 2 * t, t, k, c) if k > 0
-      panel('Vách ngang', t, 0, split - t, w - 2 * t, d - bt, t, c)
-
-      shelves(t, w - t, k + t, split - t, d - bt)
-      shelves(t, w - t, split, h - t, d - bt)
-      n = @p['doors'].to_i
-      doors(0, w, k, split, n, :top)
-      doors(0, w, split, h, n, :bottom)
-    end
-
-    # ---------------- Chi tiết dùng chung ----------------
-    def shelves(x0, x1, z0, z1, depth, n = @p['shelves'].to_i)
-      return if n <= 0
-      t = v('thickness')
-      space = (z1 - z0 - n * t) / (n + 1)
-      return if space < 60
-      n.times do |i|
-        z = z0 + space * (i + 1) + t * i
-        panel('Đợt', x0, 20, z, x1 - x0, depth - 20, t, @m[:carcass])
-      end
-    end
-
-    def front(name, x0, x1, z0, z1)
-      g = v('gap'); dt = v('door_thickness')
-      panel(name, x0 + g / 2, -dt, z0 + g / 2, x1 - x0 - g, dt, z1 - z0 - g, @m[:door])
-    end
-
-    def doors(x0, x1, z0, z1, n, handle_pos)
-      return if n <= 0
-      if n == 1
-        front('Cánh', x0, x1, z0, z1)
-        handle_v(x1 - 40, z0, z1, handle_pos)
-      else
-        mid = (x0 + x1) / 2.0
-        front('Cánh', x0, mid, z0, z1)
-        front('Cánh', mid, x1, z0, z1)
-        handle_v(mid - 40, z0, z1, handle_pos)
-        handle_v(mid + 40, z0, z1, handle_pos)
-      end
-    end
-
-    def handle_v(x, z0, z1, pos)
-      return unless @p['handles']
-      len = [128.0, z1 - z0 - 80].min
-      return if len < 40
-      z = pos == :top ? z1 - 60 - len : z0 + 60
-      z = [[z, z0 + 20].max, z1 - 20 - len].min
-      panel('Tay nắm', x - 6, -v('door_thickness') - 25, z, 12, 25, len, @m[:handle], 'hardware')
-    end
-
-    def handle_h(xc, zc)
-      return unless @p['handles']
-      panel('Tay nắm', xc - 64, -v('door_thickness') - 25, zc - 6, 128, 25, 12, @m[:handle], 'hardware')
-    end
-
-    # Hộc kéo đơn giản: 2 hông, đầu, hậu, đáy (ray 13 mm mỗi bên)
-    def drawer_box(x0, x1, z0, z1, depth)
-      c = @m[:carcass]
-      bw = x1 - x0 - 26
-      bd = [((depth - 30) / 50).floor * 50, 250].max
-      bh = [z1 - z0 - 60, 60].max
-      bx = x0 + 13
-      by = 10
-      bz = z0 + 25
-      tt = 15
-      panel('Hông hộc kéo', bx, by, bz, tt, bd, bh, c)
-      panel('Hông hộc kéo', bx + bw - tt, by, bz, tt, bd, bh, c)
-      panel('Đầu hộc kéo', bx + tt, by, bz, bw - 2 * tt, tt, bh, c)
-      panel('Hậu hộc kéo', bx + tt, by + bd - tt, bz, bw - 2 * tt, tt, bh, c)
-      panel('Đáy hộc kéo', bx + tt, by + tt, bz, bw - 2 * tt, bd - 2 * tt, 5, c)
-    end
-  end
 
   # ---------------------------------------------------------------------------
   # Vật liệu
@@ -269,6 +38,10 @@ module KitchenDesigner
     name = TYPE_NAMES[p['type']] || 'Tủ'
     if p['type'] == 'run'
       "#{name} #{p['run_length'].to_i}"
+    elsif p['type'].to_s.start_with?('corner')
+      shape = p['corner_shape'] == 'diamond' ? 'quả trám' : 'chữ L'
+      side = p['corner_side'] == 'right' ? 'phải' : 'trái'
+      "#{name} #{shape} #{side} #{p['corner_a'].to_i}x#{p['corner_b'].to_i}x#{p['height'].to_i}"
     else
       "#{name} #{p['width'].to_i}x#{p['height'].to_i}x#{p['depth'].to_i}"
     end
@@ -327,13 +100,25 @@ module KitchenDesigner
 
   def self.valid_params?(p)
     t = p['thickness'].to_f
+    d = p['depth'].to_f
     if p['type'] == 'run'
       return 'Chiều dài dãy tủ phải >= 300 mm.' if p['run_length'].to_f < 300
+    elsif p['type'].to_s.start_with?('corner')
+      min = d + (p['corner_shape'] == 'diamond' ? 100 : 150)
+      if p['corner_a'].to_f < min || p['corner_b'].to_f < min
+        return "Hai cạnh tủ góc phải lớn hơn chiều sâu ít nhất #{(min - d).to_i} mm (tối thiểu #{min.to_i} mm)."
+      end
     elsif p['width'].to_f < 2 * t + 50
       return 'Chiều rộng quá nhỏ so với độ dày ván.'
     end
     return 'Chiều cao quá nhỏ.' if p['height'].to_f < 150
-    return 'Chiều sâu quá nhỏ.' if p['depth'].to_f < 100
+    return 'Chiều sâu quá nhỏ.' if d < 100
+    if p['back_type'] == 'inset' && p['back_inset'].to_f + p['back_thickness'].to_f > d / 3
+      return 'Hậu âm vào quá sâu so với chiều sâu tủ.'
+    end
+    if p['back_groove'].to_f >= t
+      return 'Rãnh soi hậu phải nhỏ hơn độ dày ván thân.'
+    end
     nil
   end
 

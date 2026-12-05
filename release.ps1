@@ -18,7 +18,8 @@ $tag = "v$version"
 & git rev-parse -q --verify "refs/tags/$tag" | Out-Null
 if ($LASTEXITCODE -eq 0) { throw "Tag $tag đã tồn tại. Hãy tăng VERSION trong version.rb trước." }
 
-$Notes = $Notes.Replace('`n', "`n")
+if (Test-Path -LiteralPath $Notes -PathType Leaf) { $Notes = [IO.File]::ReadAllText((Resolve-Path -LiteralPath $Notes), [Text.Encoding]::UTF8) }
+$Notes = $Notes.Replace('`n', "`n").Trim()
 & "$PSScriptRoot\build.ps1" -Notes $Notes -BaseUrl "https://github.com/$repo/releases/download/$tag/" -Install:$Install
 Copy-Item 'dist\update.json' 'update.json' -Force
 
