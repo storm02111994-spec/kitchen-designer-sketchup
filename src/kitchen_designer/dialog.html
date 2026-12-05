@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>Kitchen Designer</title>
+<style>
+  * { box-sizing: border-box; }
+  body { font-family: "Segoe UI", Arial, sans-serif; font-size: 13px; margin: 0; color: #222; background: #fbfaf7; }
+  header { background: #7a5a40; color: #fff; padding: 10px 14px; font-size: 15px; font-weight: 600; }
+  main { padding: 8px 14px 70px; }
+  fieldset { border: 1px solid #e2dccf; border-radius: 6px; margin: 10px 0; padding: 6px 10px 10px; background: #fff; }
+  legend { font-weight: 600; color: #7a5a40; padding: 0 4px; }
+  .row { display: flex; align-items: center; justify-content: space-between; margin: 5px 0; gap: 8px; }
+  .row label { flex: 1; }
+  .row input[type=number], .row select { width: 120px; padding: 3px 5px; border: 1px solid #ccc; border-radius: 4px; font-size: 13px; }
+  .row input[type=color] { width: 120px; height: 26px; border: 1px solid #ccc; border-radius: 4px; padding: 0 2px; }
+  .hide { display: none !important; }
+  #preview { display: block; margin: 6px auto 0; background: #fff; border: 1px solid #e2dccf; border-radius: 6px; }
+  footer { position: fixed; bottom: 0; left: 0; right: 0; padding: 10px 14px; background: #fbfaf7;
+           border-top: 1px solid #e2dccf; display: flex; gap: 8px; justify-content: flex-end; }
+  button { padding: 7px 18px; border-radius: 4px; border: 1px solid #7a5a40; background: #fff; color: #7a5a40; cursor: pointer; font-size: 13px; }
+  button.primary { background: #7a5a40; color: #fff; }
+  .hint { color: #777; font-size: 12px; margin: 2px 0 0; }
+</style>
+</head>
+<body>
+<header id="title">Tạo tủ bếp</header>
+<main>
+  <fieldset>
+    <legend>Loại tủ</legend>
+    <div class="row"><label for="type">Loại</label>
+      <select id="type" class="f">
+        <option value="base">Tủ dưới</option>
+        <option value="drawer">Tủ ngăn kéo</option>
+        <option value="sink">Tủ chậu rửa</option>
+        <option value="wall">Tủ trên (treo)</option>
+        <option value="tall">Tủ cao</option>
+        <option value="run">Dãy tủ tự động</option>
+      </select></div>
+    <svg id="preview" width="300" height="190"></svg>
+  </fieldset>
+
+  <fieldset>
+    <legend>Kích thước (mm)</legend>
+    <div class="row" data-not="run"><label for="width">Rộng</label><input type="number" id="width" class="f"></div>
+    <div class="row" data-only="run"><label for="run_length">Tổng chiều dài dãy</label><input type="number" id="run_length" class="f"></div>
+    <div class="row" data-only="run"><label for="module_max">Rộng tối đa mỗi module</label><input type="number" id="module_max" class="f"></div>
+    <div class="row"><label for="height" id="lbl_height">Cao</label><input type="number" id="height" class="f"></div>
+    <div class="row"><label for="depth" id="lbl_depth">Sâu</label><input type="number" id="depth" class="f"></div>
+    <div class="row" data-only="wall,run"><label for="elevation">Cao độ đáy tủ trên</label><input type="number" id="elevation" class="f"></div>
+    <div class="row" data-only="run"><label for="with_wall">Có tủ trên</label><input type="checkbox" id="with_wall" class="f"></div>
+    <div class="row" data-only="run"><label for="wall_height">Cao tủ trên</label><input type="number" id="wall_height" class="f"></div>
+    <div class="row" data-only="run"><label for="wall_depth">Sâu tủ trên</label><input type="number" id="wall_depth" class="f"></div>
+    <div class="row" data-only="tall"><label for="tall_split">Cao vách ngăn giữa</label><input type="number" id="tall_split" class="f"></div>
+  </fieldset>
+
+  <fieldset>
+    <legend>Mặt trước</legend>
+    <div class="row" data-not="run"><label for="doors">Số cánh</label>
+      <select id="doors" class="f" data-num="1"><option value="0">Không cánh (kệ mở)</option><option value="1">1 cánh</option><option value="2">2 cánh</option></select></div>
+    <div class="row" data-only="base,drawer,sink,run"><label for="drawers">Số ngăn kéo</label><input type="number" id="drawers" class="f" min="0" max="6"></div>
+    <div class="row" data-only="base,drawer,sink,run"><label for="drawer_height">Cao mặt ngăn kéo</label><input type="number" id="drawer_height" class="f"></div>
+    <div class="row" data-not="sink"><label for="shelves">Số đợt</label><input type="number" id="shelves" class="f" min="0" max="10"></div>
+    <div class="row"><label for="gap">Khe hở cánh</label><input type="number" id="gap" class="f"></div>
+    <div class="row"><label for="handles">Tay nắm</label><input type="checkbox" id="handles" class="f"></div>
+    <p class="hint" data-only="run">Dãy tủ: module rộng ≥ 600 mm dùng 2 cánh, nhỏ hơn dùng 1 cánh.</p>
+  </fieldset>
+
+  <fieldset>
+    <legend>Cấu tạo (mm)</legend>
+    <div class="row"><label for="thickness">Dày ván thân</label><input type="number" id="thickness" class="f"></div>
+    <div class="row"><label for="back_thickness">Dày ván hậu</label><input type="number" id="back_thickness" class="f"></div>
+    <div class="row"><label for="door_thickness">Dày cánh</label><input type="number" id="door_thickness" class="f"></div>
+    <div class="row" data-not="wall"><label for="kick_height">Cao chân tủ</label><input type="number" id="kick_height" class="f"></div>
+    <div class="row" data-not="wall"><label for="kick_recess">Chân tủ thụt vào</label><input type="number" id="kick_recess" class="f"></div>
+  </fieldset>
+
+  <fieldset data-only="run">
+    <legend>Mặt đá</legend>
+    <div class="row"><label for="countertop">Có mặt đá</label><input type="checkbox" id="countertop" class="f"></div>
+    <div class="row"><label for="top_thickness">Dày mặt đá</label><input type="number" id="top_thickness" class="f"></div>
+    <div class="row"><label for="top_overhang">Đua ra trước cánh</label><input type="number" id="top_overhang" class="f"></div>
+  </fieldset>
+
+  <fieldset>
+    <legend>Màu vật liệu</legend>
+    <div class="row"><label for="carcass_color">Thân tủ</label><input type="color" id="carcass_color" class="f"></div>
+    <div class="row"><label for="door_color">Cánh</label><input type="color" id="door_color" class="f"></div>
+    <div class="row" data-only="run"><label for="stone_color">Mặt đá</label><input type="color" id="stone_color" class="f"></div>
+  </fieldset>
+</main>
+<footer>
+  <button onclick="sketchup.cancel()">Hủy</button>
+  <button class="primary" id="ok" onclick="submitForm()">Tạo tủ</button>
+</footer>
+
+<script>
+const PRESETS = {
+  base:   { height: 820,  depth: 560, doors: 2, drawers: 0, shelves: 1 },
+  drawer: { height: 820,  depth: 560, doors: 0, drawers: 3, shelves: 0 },
+  sink:   { height: 820,  depth: 560, doors: 2, drawers: 0, shelves: 0 },
+  wall:   { height: 700,  depth: 350, doors: 2, drawers: 0, shelves: 1 },
+  tall:   { height: 2100, depth: 560, doors: 2, drawers: 0, shelves: 2 },
+  run:    { height: 820,  depth: 560, drawers: 0, shelves: 1 }
+};
+let editMode = false;
+const $ = id => document.getElementById(id);
+
+function setVal(k, v) {
+  const el = $(k);
+  if (!el) return;
+  if (el.type === 'checkbox') el.checked = !!v; else el.value = v;
+}
+
+function collect() {
+  const o = {};
+  document.querySelectorAll('.f').forEach(el => {
+    if (el.type === 'checkbox') o[el.id] = el.checked;
+    else if (el.type === 'number' || el.dataset.num) o[el.id] = parseFloat(el.value) || 0;
+    else o[el.id] = el.value;
+  });
+  return o;
+}
+
+function updateVisibility() {
+  const t = $('type').value;
+  document.querySelectorAll('[data-only]').forEach(el =>
+    el.classList.toggle('hide', !el.dataset.only.split(',').includes(t)));
+  document.querySelectorAll('[data-not]').forEach(el =>
+    el.classList.toggle('hide', el.dataset.not.split(',').includes(t)));
+  $('lbl_height').textContent = t === 'run' ? 'Cao tủ dưới (gồm chân)' : (t === 'wall' ? 'Cao' : 'Cao (gồm chân)');
+  $('lbl_depth').textContent = t === 'run' ? 'Sâu tủ dưới' : 'Sâu';
+}
+
+function onTypeChange() {
+  const p = PRESETS[$('type').value];
+  for (const k in p) setVal(k, p[k]);
+  updateVisibility();
+  drawPreview();
+}
+
+// Phối cảnh mặt đứng đơn giản
+function drawPreview() {
+  const p = collect(), svg = $('preview');
+  const W = 300, H = 190, pad = 12;
+  let html = '';
+  const rect = (x, y, w, h, fill, stroke) =>
+    `<rect x="${x}" y="${y}" width="${Math.max(w,0)}" height="${Math.max(h,0)}" fill="${fill}" stroke="${stroke||'#555'}" stroke-width="1"/>`;
+
+  if (p.type === 'run') {
+    const n = Math.max(Math.ceil(p.run_length / Math.max(p.module_max, 200)), 1);
+    const totalH = p.with_wall ? p.elevation + p.wall_height : p.height + p.top_thickness;
+    const s = Math.min((W - 2*pad) / p.run_length, (H - 2*pad) / totalH);
+    const ox = (W - p.run_length * s) / 2, base = H - pad, mw = p.run_length / n;
+    for (let i = 0; i < n; i++) {
+      const x = ox + i * mw * s;
+      html += rect(x, base - p.height * s, mw * s, (p.height - p.kick_height) * s, p.door_color);
+      html += rect(x, base - p.kick_height * s, mw * s, p.kick_height * s, '#444');
+      if (p.with_wall) html += rect(x, base - (p.elevation + p.wall_height) * s, mw * s, p.wall_height * s, p.door_color);
+    }
+    if (p.countertop) html += rect(ox - 2, base - (p.height + p.top_thickness) * s, p.run_length * s + 4, Math.max(p.top_thickness * s, 2), p.stone_color);
+    svg.innerHTML = html;
+    return;
+  }
+
+  const kick = p.type === 'wall' ? 0 : p.kick_height;
+  const s = Math.min((W - 2*pad) / p.width, (H - 2*pad) / p.height);
+  const w = p.width * s, h = p.height * s, ox = (W - w) / 2, oy = (H - h) / 2;
+  html += rect(ox, oy, w, h, p.carcass_color);
+  if (kick > 0) html += rect(ox + p.thickness * s, oy + h - kick * s, w - 2 * p.thickness * s, kick * s, '#444');
+  const fh = (p.height - kick) * s;
+  let top = oy;
+  let nd = p.type === 'wall' || p.type === 'tall' ? 0 : (p.drawers | 0);
+  let dh = p.drawer_height * s;
+  if (nd > 0 && p.doors == 0) dh = fh / nd;
+  for (let i = 0; i < nd; i++) {
+    html += rect(ox + 1, top + 1, w - 2, dh - 2, p.door_color);
+    if (p.handles) html += rect(ox + w/2 - 10, top + dh/2 - 1.5, 20, 3, '#bbb', '#888');
+    top += dh;
+  }
+  const zones = [];
+  const doorH = oy + fh - top;
+  if (p.type === 'tall') {
+    const upper = (p.height - p.tall_split) * s;
+    zones.push([top, upper], [top + upper, doorH - upper]);
+  } else if (doorH > 2) zones.push([top, doorH]);
+  zones.forEach(([zy, zh]) => {
+    if (p.doors == 1) html += rect(ox + 1, zy + 1, w - 2, zh - 2, p.door_color);
+    else if (p.doors >= 2) {
+      html += rect(ox + 1, zy + 1, w/2 - 2, zh - 2, p.door_color);
+      html += rect(ox + w/2 + 1, zy + 1, w/2 - 2, zh - 2, p.door_color);
+    }
+  });
+  svg.innerHTML = html;
+}
+
+function submitForm() {
+  sketchup.submit(JSON.stringify(collect()));
+}
+
+function init(params, edit) {
+  editMode = edit;
+  for (const k in params) setVal(k, params[k]);
+  $('title').textContent = edit ? 'Sửa tủ bếp' : 'Tạo tủ bếp';
+  $('ok').textContent = edit ? 'Cập nhật' : 'Tạo tủ';
+  updateVisibility();
+  drawPreview();
+}
+
+$('type').addEventListener('change', onTypeChange);
+document.querySelectorAll('.f').forEach(el => el.addEventListener('input', drawPreview));
+document.addEventListener('keydown', e => {
+  if (e.key === 'Enter') submitForm();
+  if (e.key === 'Escape') sketchup.cancel();
+});
+window.addEventListener('load', () => sketchup.ready());
+</script>
+</body>
+</html>
